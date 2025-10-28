@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC Parts Shop</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+    }
+    header {
+      background: #222;
+      color: white;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; }
+    header button {
+      background: #0d6efd;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 20px;
+    }
+    .product {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      width: 250px;
+      margin: 10px;
+      text-align: center;
+      padding: 15px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    .product img {
+      width: 200px;
+      height: 150px;
+      object-fit: contain;
+    }
+    .cart {
+      position: fixed;
+      right: 10px;
+      top: 80px;
+      background: white;
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 5px;
+      width: 250px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 300px;
+      text-align: center;
+    }
+    .modal-content input {
+      width: 90%;
+      padding: 8px;
+      margin: 5px 0;
+    }
+    .modal-content button {
+      margin-top: 10px;
+      padding: 10px;
+      width: 100%;
+      border: none;
+      background: #0d6efd;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #checkoutBtn {
+      margin-top: 10px;
+      width: 100%;
+      background: green;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💻 PC Parts Shop</h1>
+    <div>
+      <button id="signinBtn">Sign In / Sign Up</button>
+      <button id="cartBtn">🛒 Cart (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <div class="products" id="productList"></div>
+
+  <div class="cart" id="cartBox" style="display:none;">
+    <h3>Your Cart</h3>
+    <ul id="cartItems"></ul>
+    <strong>Total: $<span id="cartTotal">0</span></strong>
+    <button id="checkoutBtn">Checkout</button>
+  </div>
+
+  <!-- Modal for Sign In / Sign Up -->
+  <div class="modal" id="authModal">
+    <div class="modal-content">
+      <h2 id="authTitle">Sign In</h2>
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <button id="authAction">Sign In</button>
+      <p>
+        <a href="#" id="toggleAuth">Don't have an account? Sign Up</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, name: "Intel Core i9 CPU", price: 450, img: "https://via.placeholder.com/200x150?text=Intel+Core+i9" },
+      { id: 2, name: "NVIDIA RTX 4080 GPU", price: 1200, img: "https://via.placeholder.com/200x150?text=RTX+4080" },
+      { id: 3, name: "16GB DDR5 RAM", price: 120, img: "https://via.placeholder.com/200x150?text=DDR5+RAM" },
+      { id: 4, name: "1TB SSD", price: 100, img: "https://via.placeholder.com/200x150?text=1TB+SSD" },
+      { id: 5, name: "ASUS Motherboard", price: 250, img: "https://via.placeholder.com/200x150?text=Motherboard" },
+    ];
+
+    const productList = document.getElementById("productList");
+    const cartBox = document.getElementById("cartBox");
+    const cartBtn = document.getElementById("cartBtn");
+    const cartItems = document.getElementById("cartItems");
+    const cartCount = document.getElementById("cartCount");
+    const cartTotal = document.getElementById("cartTotal");
+    const checkoutBtn = document.getElementById("checkoutBtn");
+
+    const authModal = document.getElementById("authModal");
+    const signinBtn = document.getElementById("signinBtn");
+    const toggleAuth = document.getElementById("toggleAuth");
+    const authTitle = document.getElementById("authTitle");
+    const authAction = document.getElementById("authAction");
+
+    let isSignUp = false;
+    let loggedInUser = null;
+    let cart = [];
+
+    // Render products
+    products.forEach(p => {
+      const div = document.createElement("div");
+      div.classList.add("product");
+      div.innerHTML = `
+        <img src="${p.img}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <p>$${p.price}</p>
+        <button onclick="addToCart(${p.id})">Add to Cart</button>
+      `;
+      productList.appendChild(div);
+    });
+
+    // Add to Cart
+    window.addToCart = function(id) {
+      const item = products.find(p => p.id === id);
+      cart.push(item);
+      cartCount.textContent = cart.length;
+      renderCart();
+    }
+
+    // Render Cart
+    function renderCart() {
+      cartItems.innerHTML = "";
+      let total = 0;
+      cart.forEach((item, i) => {
+        const li = document.createElement("li");
+        li.textContent = `${item.name} - $${item.price}`;
+        cartItems.appendChild(li);
+        total += item.price;
+      });
+      cartTotal.textContent = total;
+    }
+
+    // Toggle Cart
+    cartBtn.onclick = () => {
+      cartBox.style.display = cartBox.style.display === "none" ? "block" : "none";
+    }
+
+    // Checkout
+    checkoutBtn.onclick = () => {
+      if (cart.length === 0) return alert("Your cart is empty!");
+      localStorage.setItem("cart", JSON.stringify(cart));
+      window.location.href = "checkout.html";
+    }
+
+    // Auth Modal
+    signinBtn.onclick = () => authModal.style.display = "flex";
+    toggleAuth.onclick = (e) => {
+      e.preventDefault();
+      isSignUp = !isSignUp;
+      authTitle.textContent = isSignUp ? "Sign Up" : "Sign In";
+      authAction.textContent = isSignUp ? "Sign Up" : "Sign In";
+      toggleAuth.textContent = isSignUp
+        ? "Already have an account? Sign In"
+        : "Don't have an account? Sign Up";
+    };
+
+    // Auth Action (local storage simulation)
+    authAction.onclick = () => {
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      if (!user || !pass) return alert("Please enter all fields!");
+
+      if (isSignUp) {
+        localStorage.setItem(user, pass);
+        alert("Account created! Please sign in.");
+        isSignUp = false;
+        toggleAuth.click();
+      } else {
+        const stored = localStorage.getItem(user);
+        if (stored === pass) {
+          loggedInUser = user;
+          alert(`Welcome, ${user}!`);
+          authModal.style.display = "none";
+          signinBtn.textContent = user;
+          signinBtn.disabled = true;
+        } else {
+          alert("Invalid credentials!");
+        }
+      }
+    };
+
+    // Close modal on background click
+    authModal.onclick = (e) => {
+      if (e.target === authModal) authModal.style.display = "none";
+    };
+  </script>
+</body>
+</html>
